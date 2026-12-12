@@ -1,0 +1,119 @@
+﻿@model CatalogVM
+@inject IHttpContextAccessor Accessor
+
+@{
+    ViewData["Title"] = "Каталог";
+}
+
+<div class="container">
+    <div class="d-flex">
+        <h2 class="text-center flex-grow-1 w-100">Каталог товарів</h2>
+        @if (User.IsInRole("admin"))
+        {
+            <div class="me-3">
+                <a asp-action="Create" asp-controller="Product">
+                    <i class="bi bi-plus-circle" style="font-size: 1.6rem;"></i>
+                </a>
+            </div>
+        }
+    </div>
+    <div class="d-flex flex-wrap gap-2 my-3">
+        <a asp-action="Index" class="@(string.IsNullOrWhiteSpace(Model.Category) ? "btn btn-primary btn-sm" : "btn btn-outline-primary btn-sm")">Всі товари</a>
+        @foreach (var category in Model.Categories)
+        {
+            <a asp-action="Index" asp-route-category="@category.Name"
+               class="@(Model.Category == category.Name ? "btn btn-primary btn-sm" : "btn btn-outline-primary btn-sm")">@category.Name</a>
+        }
+    </div>
+    <div class="row">
+        @if (!Model.Products.Any())
+        {
+            <p class="text-center text-muted mt-4">У цій категорії поки немає товарів</p>
+        }
+        @foreach (var product in Model.Products)
+        {
+            <div class="col-2 border-bottom border-end p-4 @(product.Amount > 0 ? "" : "opacity-25")">
+                <div class="my-4">
+                    <img style="object-fit: contain; width: 100%; height: 150px;" alt="@product.Name" src="~/images/products/@(product.Preview ?? "default.jpg")" />
+                </div>
+                <div style="font-size: 0.9rem;">
+                    @product.Name
+                </div>
+                <div class="mt-1">
+                    <span class="badge bg-secondary">@product.Category?.Name</span>
+                </div>
+                <div class="d-flex mt-3">
+                    <div class="flex-grow-1" style="font-size: 1.2rem; font-weight: bold; color: #E80D29;">
+                        @product.Price ₴
+                    </div>
+                    @if (product.Amount > 0)
+                    {
+                        <div>
+                            @if (Accessor.HttpContext == null || !CartService.IsInCart(Accessor.HttpContext.Session, product.Id))
+                            {
+                                <a asp-controller="Cart" asp-action="AddToCart" asp-route-productId="@product.Id">
+                                    <i class="bi bi-cart text-success" style="font-size: 1.4rem;"></i>
+                                </a>
+                            }
+                            else
+                            {
+                                <a asp-controller="Cart" asp-action="RemoveFromCart" asp-route-productId="@product.Id">
+                                    <i class="bi bi-cart-check-fill text-success" style="font-size: 1.4rem;"></i>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+                @if (product.Amount == 0)
+                {
+                    <span>Немає в наявності</span>
+                }
+                @if (User.IsInRole("admin"))
+                {
+                    <div class="d-flex gap-3 mt-2">
+                        <a asp-action="Update" asp-controller="Product" asp-route-id="@product.Id" class="text-success">
+                            <i class="bi bi-pencil-square"></i>
+                        </a>
+                        <a asp-action="Delete" asp-controller="Product" asp-route-id="@product.Id" class="text-danger">
+                            <i class="bi bi-trash"></i>
+                        </a>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+    @if (Model.LastPage > 1)
+    {
+        <div class="d-flex justify-content-center mt-4">
+            <ul class="pagination">
+                <li class="page-item">
+                    <a asp-action="Index" asp-route-page="@(Model.Page - 1)" asp-route-category="@Model.Category"
+                       class="@(Model.Page == 1 ? "page-link disabled" : "page-link")">
+                        &laquo;
+                    </a>
+                </li>
+
+                @foreach (var p in Model.Pages)
+                {
+                    @if (p == -1)
+                    {
+                        <li class="page-item disabled">
+                            <span class="page-link">...</span>
+                        </li>
+                        continue;
+                    }
+                    <li class="@(Model.Page == p ? "page-item active" : "page-item")">
+                        <a asp-action="Index" asp-route-page="@p" asp-route-category="@Model.Category" class="page-link">@p</a>
+                    </li>
+                }
+
+                <li class="page-item">
+                    <a asp-action="Index" asp-route-page="@(Model.Page + 1)" asp-route-category="@Model.Category"
+                       class="@(Model.Page == Model.LastPage ? "page-link disabled" : "page-link")">
+                        &raquo;
+                    </a>
+                </li>
+            </ul>
+        </div>
+    }
+</div>
